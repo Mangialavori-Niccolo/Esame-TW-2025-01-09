@@ -33,13 +33,141 @@
       Navigate
     } from "react-router-dom";
 
+    /**
+     * Componente per la lista degli eventi
+     */
+    function EventList() {
+      const [events, setEvents] = React.useState([]);
+
+      React.useEffect(() => { //Dopo che hai disegnato il componente per la prima volta, esegui il codice in questa funzione
+        //Chiamiamo la nostra API per ottenere gli eventi
+        fetch('/api/events/json')
+          .then(response => response.json())
+          .then(data => setEvents(data))
+          .catch(error => console.error("Errore nel caricamento degli eventi:", error));
+      }, []); //L'array vuoto assicura che l'effetto venga eseguito solo una volta
+
+      const handleBook = (eventCode) => {
+        // 1. Chiede conferma all'utente
+        if (window.confirm("Sei sicuro di voler prenotare un posto per questo evento?")) {
+          // 2. Esegue la chiamata all'API
+          fetch(`/api/book/${eventCode}`, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+              // 3. Mostra un pop-up con il messaggio del server
+              window.alert(data.message);
+
+              if (data.success) {
+                // 4. Se la prenotazione ha successo, aggiorna lo stato per riflettere il cambiamento
+                setEvents(currentEvents =>
+                  currentEvents.map(event =>
+                    event.code === eventCode
+                      ? { ...event, available_places: data.new_places }
+                      : event
+                  )
+                );
+              }
+            })
+            .catch(error => {
+              console.error("Errore durante la prenotazione:", error);
+              window.alert("Errore di rete durante la prenotazione. Controlla la console per i dettagli.");
+            });
+        }
+      };
+
+      //Creazione effettiva della pagina
+      return React.createElement('div', null,
+        React.createElement('h1', null, 'Eventi Sportivi (React)'),
+        React.createElement('table', null,
+          React.createElement('thead', null,
+            React.createElement('tr', null,
+              React.createElement('th', null, 'Codice'),
+              React.createElement('th', null, 'Nome Evento'),
+              React.createElement('th', null, 'Sport'),
+              React.createElement('th', null, 'Data'),
+              React.createElement('th', null, 'Luogo'),
+              React.createElement('th', null, 'Posti Disponibili'),
+              React.createElement('th', null, 'Prenotazione')
+            )
+          ),
+          React.createElement('tbody', null,
+            events.map(event =>
+            React.createElement('tr', {key: event.code},
+              React.createElement('td', null, event.code),
+              React.createElement('td', null,
+                React.createElement(Link, {to: `/event/${event.code}`}, event.name)
+              ),
+              React.createElement('td', null, event.sport),
+              React.createElement('td', null, event.date),
+              React.createElement('td', null, event.place),
+              React.createElement('td', null, event.available_places),
+              React.createElement('td', null,
+                React.createElement('button', {
+                  // Chiama la funzione handleBook con il codice dell'evento
+                  onClick: () => handleBook(event.code),
+                  // Disabilita il pulsante se i posti sono esauriti
+                  disabled: event.available_places === 0
+                }, 'Prenota')
+              )
+            )
+          )
+        )
+      )
+      );
+    }
+
+
+    /**
+     * Componente per il dettaglio di un evento
+     */
+     function EventDetail() {
+      const { event_code } = useParams(); //Estrai il parametro :event_code dall'URL
+      const [event, setEvent] = React.useState(null);
+      
+      React.useEffect(() => {
+        fetch(`/api/events/json/${event_code}`)
+          .then(response => response.json())
+          .then(data => setEvent(data))
+          .catch(error => console.error(`Errore nel caricamento dell'evento ${event_code}:`, error));
+      }, [event_code]); //Eseguil'effetto quando event_code cambia
     
 
+      if (!event) {
+        return React.createElement('p', null, 'Caricamento...');
+      }
+
+      if(event.error){
+        return React.createElement('div', null, `Errore: ${event.error}`);
+      }
+      
+      //Creazione effettiva della pagina
+      return React.createElement('div', null,
+        React.createElement('h2', null, event.name),
+        React.createElement('ul', null,
+            React.createElement('li', null, `Codice: ${event.code}`),
+            React.createElement('li', null, `Sport: ${event.sport}`),
+            React.createElement('li', null, `Data: ${event.date}`),
+            React.createElement('li', null, `Luogo: ${event.place}`),
+            React.createElement('li', null, 'Posti Disponibili: ' + event.available_places)
+        ),
+        React.createElement(Link, {to: '/'}, 'Torna alla lista eventi')
+      );
+    }    
+
+
+    /**
+     * Componente principale dell'applicazione
+     */
     function App(props) {
-      return React.createElement(BrowserRouter, null,
+      // `basename` è fondamentale: dice a React Router che tutte le sue route
+      // sono "relative" al percorso /react
+      return React.createElement(BrowserRouter, { basename: "/react" },
         React.createElement('div', null,
           React.createElement(Routes, null,
-            
+            // Quando l'URL è /react, mostra la lista eventi
+            React.createElement(Route, { path: "/", element: React.createElement(EventList) }),
+            // Quando l'URL è /react/event/CODICE, mostra il dettaglio
+            React.createElement(Route, { path: "/event/:event_code", element: React.createElement(EventDetail) })
           )
         )
       );

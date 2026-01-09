@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Dettagli Evento{% endblock %}
+
+{% block content %}
+    {% if event %}
+        <h2>Dettagli dell'Evento: {{ event['name'] }}</h2>
+        <ul>
+            <li><strong>Codice:</strong> {{ event['code'] }}</li>
+            <li><strong>Sport:</strong> {{ event['sport'] }}</li>
+            <li><strong>Data:</strong> {{ event['date'] }}</li>
+            <li><strong>Luogo:</strong> {{ event['place'] }}</li>
+            <li id="available-places"><strong>Posti Disponibili:</strong> {{ event['available_places'] }}</li>
+        </ul>
+
+        <!--Aggiungo un Bottone per prenotare un evento-->
+        <button id="book-button" data-event-code="{{ event['code'] }}">Prenota</button>
+        <p id="message"></p>
+    {% else %}
+        <p>Evento non trovato.</p>
+    {% endif %}
+
+
+    <script src="{{ url_for('static', filename='scripts/booking.js') }}"></script>
+{% endblock %}

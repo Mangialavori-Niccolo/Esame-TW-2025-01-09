@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Lista Eventi{% endblock %}
+
+{% block content %}
+    <!--Inserisco la Tabella che ospiterà i dati-->
+    {% if events %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Codice</th>
+                    <th>Nome Evento</th>
+                    <th>Sport</th>
+                    <th>Data</th>
+                    <th>Luogo</th>
+                    <th>Posti Disponibili</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for evento in events %}
+                    <tr data-url = "{{url_for('event_detail', event_code = evento.code)}}"
+                    onclick="window.location.href = this.dataset.url;" style="cursor: pointer;">
+                        <td>{{evento['code']}}</td>
+                        <td>{{evento['name']}}</td>
+                        <td>{{evento['sport']}}</td>
+                        <td>{{evento['date']}}</td>
+                        <td>{{evento['place']}}</td>
+                        <td>{{evento['available_places']}}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% else %}
+        <p>Nessun evento disponibile.</p>
+    {% endif %} 
+
+{% endblock %}

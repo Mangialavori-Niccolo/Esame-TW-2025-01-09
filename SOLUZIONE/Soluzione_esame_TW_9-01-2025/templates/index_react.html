@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flask React SPA senza JSX</title>
+
+  <!-- Import map per risolvere i moduli -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@19?dev",
+        "react-dom/client": "https://esm.sh/react-dom@19/client?dev",
+        "react-router-dom": "https://esm.sh/react-router-dom@7?dev",
+        "react-router": "https://esm.sh/react-router@7?dev"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    import React from "react";
+    import { createRoot } from "react-dom/client";
+    import {
+      BrowserRouter,
+      Routes,
+      Route,
+      Link,
+      useParams,
+      Navigate
+    } from "react-router-dom";
+
+    // Componente EventList
+    function EventList(props) {
+      const [events, setEvents] = React.useState([]);
+
+      React.useEffect(() => {
+        fetch('/api/events')
+          .then(r => r.json())
+          .then(data => setEvents(data))
+          .catch(error => console.error("Errore nel recuperare gli eventi:", error));
+      }, []);
+
+      function handleBooking(eventCode) {
+        const confirmed = window.confirm("Sei sicuro di voler prenotare un posto?");
+        if (confirmed) {
+          fetch(`/api/book/${eventCode}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+              alert(data.message);
+              setEvents(events.map(event =>
+                event.code === eventCode
+                  ? Object.assign({}, event, { available_places: event.available_places - 1 })
+                  : event
+              ));
+            })
+            .catch(error => alert("Errore nella prenotazione: " + error));
+        }
+      }
+
+      const rows = events.map(event =>
+        React.createElement('tr', { key: event.code },
+          React.createElement('td', null,
+            React.createElement(Link, { to: `/react/event/${event.code}` }, event.name)
+          ),
+          React.createElement('td', null, event.sport),
+          React.createElement('td', null, event.date),
+          React.createElement('td', null, event.place),
+          React.createElement('td', null, event.available_places),
+          React.createElement('td', null,
+            React.createElement('button', {
+              className: "book-button",
+              onClick: () => handleBooking(event.code)
+            }, "Prenota")
+          )
+        )
+      );
+
+      return React.createElement('div', { className: "container mt-4" },
+        React.createElement('h1', { className: "text-center mb-4" }, "Eventi Disponibili"),
+        events.length > 0
+          ? React.createElement('table', { className: "event-table" },
+              React.createElement('thead', null,
+                React.createElement('tr', null,
+                  React.createElement('th', null, 'Nome'),
+                  React.createElement('th', null, 'Sport'),
+                  React.createElement('th', null, 'Data'),
+                  React.createElement('th', null, 'Luogo'),
+                  React.createElement('th', null, 'Posti Disponibili'),
+                  React.createElement('th', null, '')
+                )
+              ),
+              React.createElement('tbody', null, rows)
+            )
+          : React.createElement('p', null, 'Nessun evento disponibile.')
+      );
+    }
+
+    // Componente EventDetail
+    function EventDetail(props) {
+      const params = useParams();
+      const eventCode = params.eventCode;
+      const [event, setEvent] = React.useState(null);
+
+      React.useEffect(() => {
+        fetch(`/api/event/${eventCode}`)
+          .then(r => r.json())
+          .then(data => setEvent(data))
+          .catch(error => console.error("Errore nel recuperare i dettagli dell'evento:", error));
+      }, [eventCode]);
+
+      if (!event) {
+        return React.createElement('div', null, 'Caricamento...');
+      }
+
+      return React.createElement('div', { className: "event-card" },
+        React.createElement('h1', null, event.name),
+        React.createElement('p', null,
+          React.createElement('strong', null, "Sport: "), event.sport
+        ),
+        React.createElement('p', null,
+          React.createElement('strong', null, "Data: "), event.date
+        ),
+        React.createElement('p', null,
+          React.createElement('strong', null, "Luogo: "), event.place
+        ),
+        React.createElement('p', null,
+          React.createElement('strong', null, "Posti Disponibili: "), event.available_places
+        )
+      );
+    }
+
+    // Componente principale App
+    function App(props) {
+      return React.createElement(BrowserRouter, null,
+        React.createElement('div', null,
+          React.createElement('nav', { style: { marginBottom: '1rem' } },
+            React.createElement(Link, { to: "/react", style: { marginRight: '10px' } }, "Eventi")
+          ),
+          React.createElement(Routes, null,
+            React.createElement(Route, { path: "/react", element: React.createElement(EventList) }),
+            React.createElement(Route, { path: "/react/event/:eventCode", element: React.createElement(EventDetail) }),
+            React.createElement(Route, { path: "*", element: React.createElement(Navigate, { to: "/react", replace: true }) })
+          )
+        )
+      );
+    }
+
+    const rootEl = document.getElementById("root");
+    const root = createRoot(rootEl);
+    root.render(React.createElement(App));
+  </script>
+
+</body>
+</html>
